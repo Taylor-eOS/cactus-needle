@@ -5,9 +5,11 @@ import urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-REGION = input("Region (default): ") or "Copenhagen"
+DEFAULT = "Copenhagen"
+REGION = input(f"Region ({DEFAULT}): ") or DEFAULT
 QUERY_WEATHER = f"What's the weather in {REGION}?"
 QUERY_TIME = f"What time is it in {REGION}?"
+SHOW_RAW = False
 
 def fetch(url):
     with urllib.request.urlopen(url, timeout=10) as response:
@@ -41,10 +43,19 @@ def get_time(timezone: str):
     now = datetime.now(zone)
     return {"timezone": zone.key, "time": now.strftime("%Y-%m-%d %H:%M:%S")}
 
+def show(result):
+    if SHOW_RAW:
+        print(json.dumps(result, indent=2, default=str))
+        return
+    if not result["success"]:
+        print(result["error_code"], result["error"])
+        return
+    print(result["results"], f"confidence={result['confidence']:.2f}")
+
 def main():
     with cactus.Cactus(tools=[get_weather, get_time]) as agent:
-        print(agent.run(QUERY_WEATHER)["results"])
+        show(agent.run(QUERY_WEATHER))
     with cactus.Cactus(tools=[get_weather, get_time]) as agent:
-        print(agent.run(QUERY_TIME)["results"])
+        show(agent.run(QUERY_TIME))
 
 main()
